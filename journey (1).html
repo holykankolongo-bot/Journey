@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>The Journey</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Syne:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root{--bg:#0a0a0a;--surface:#111;--surface2:#181818;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--text:#f0ede8;--muted:#888580;--accent:#c8b89a;--accent2:#e8d5b0;--green:#1db954;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;font-size:14px;min-height:100vh;}
+  .app{display:grid;grid-template-columns:1fr 300px;grid-template-rows:60px 1fr;height:100vh;overflow:hidden;}
+  .topbar{grid-column:1/-1;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 28px;gap:16px;}
+  .main{overflow-y:auto;padding:28px 36px;}
+  .playlist-panel{background:var(--surface);border-left:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;}
+
+  /* TOPBAR */
+  .mode-toggle{display:flex;background:var(--surface2);border-radius:6px;padding:3px;gap:2px;margin-left:8px;}
+  .mode-btn{font-family:'Syne',sans-serif;font-size:12px;font-weight:500;padding:5px 16px;border-radius:4px;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;}
+  .mode-btn.on{background:var(--accent);color:#0a0a0a;}
+  .top-search{flex:1;max-width:340px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 14px;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;outline:none;margin-left:auto;}
+  .top-search::placeholder{color:var(--muted);}
+  .top-user{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;flex-shrink:0;}
+  .user-dot{width:30px;height:30px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#0a0a0a;}
+
+  /* FILTER PANEL */
+  .filters-wrap{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:24px;display:flex;flex-direction:column;gap:12px;}
+  .filter-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .filter-label{font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);min-width:52px;flex-shrink:0;}
+  .chip{font-size:12px;padding:5px 13px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;font-family:'Syne',sans-serif;transition:all .12s;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+  .chip:hover{border-color:rgba(255,255,255,.3);color:var(--text);}
+  .chip.on{font-weight:500;border-color:transparent;}
+  .chip-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+  .filter-divider{height:1px;background:var(--border);}
+  /* active filter indicator */
+  .active-filters{font-size:11px;color:var(--muted);margin-bottom:6px;min-height:16px;}
+  .active-filters span{color:var(--accent);}
+
+  /* SECTION HEAD */
+  .section-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;}
+  .section-title{font-family:'Playfair Display',serif;font-size:24px;font-weight:400;color:var(--accent2);}
+  .section-sub{font-size:11px;color:var(--muted);}
+
+  /* CARDS */
+  .cards-grid{display:flex;flex-direction:column;gap:8px;}
+  .card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;display:grid;grid-template-columns:60px 1fr auto;gap:16px;align-items:start;transition:border-color .15s,background .15s;animation:fadeUp .3s ease both;}
+  .card:hover{border-color:var(--border2);background:#1e1e1e;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+  .card-img{width:60px;height:60px;border-radius:8px;object-fit:cover;background:var(--surface);display:block;}
+  .card-ph{width:60px;height:60px;border-radius:8px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:18px;color:var(--muted);font-style:italic;}
+  .card-name{font-size:14px;font-weight:500;color:var(--text);margin-bottom:2px;}
+  .card-meta{font-size:11px;color:var(--muted);margin-bottom:8px;}
+  .card-tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px;}
+  .tag{font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.06);color:var(--muted);}
+  .card-why{font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:8px;}
+  .card-bottom{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .pb{font-size:9px;font-weight:500;padding:3px 8px;border-radius:4px;}
+  .pb.spotify{background:rgba(29,185,84,.15);color:#1db954;}
+  .pb.apple{background:rgba(252,60,68,.15);color:#fc3c44;}
+  .pb.soundcloud{background:rgba(255,85,0,.15);color:#ff5500;}
+  .listeners{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:3px;}
+  .ldot{width:4px;height:4px;border-radius:50%;background:#3B6D11;}
+  .fair-badge{font-size:9px;padding:2px 7px;border-radius:10px;background:rgba(200,184,154,.1);color:var(--accent);border:1px solid rgba(200,184,154,.2);margin-left:auto;}
+  .card-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0;}
+  .match-num{font-family:'Playfair Display',serif;font-size:24px;font-weight:400;color:var(--accent2);line-height:1;}
+  .match-lbl{font-size:10px;color:var(--muted);text-align:right;}
+  .add-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;transition:all .12s;}
+  .add-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(200,184,154,.1);}
+  .add-btn.added{border-color:var(--green);color:var(--green);background:rgba(29,185,84,.1);}
+  .empty-state{text-align:center;padding:48px;color:var(--muted);font-size:13px;border:1px dashed var(--border2);border-radius:10px;line-height:2;}
+
+  /* FIND MORE */
+  .find-more-wrap{display:flex;flex-direction:column;align-items:center;padding:32px 0 12px;gap:10px;}
+  .find-more-btn{display:flex;align-items:center;gap:10px;padding:12px 32px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--accent);font-family:'Syne',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;}
+  .find-more-btn:hover{background:rgba(200,184,154,.08);border-color:var(--accent);}
+  .find-more-btn:active{transform:scale(.98);}
+  .find-more-btn.loading{color:var(--muted);border-color:var(--border);pointer-events:none;}
+  .spin{width:14px;height:14px;border:1.5px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .find-more-meta{font-size:11px;color:var(--muted);}
+  .batch-div{display:flex;align-items:center;gap:12px;padding:24px 0 12px;}
+  .batch-div-line{flex:1;height:1px;background:var(--border);}
+  .batch-div-label{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;}
+
+  /* PLAYLIST */
+  .panel-header{padding:20px 20px 14px;border-bottom:1px solid var(--border);}
+  .panel-title{font-family:'Playfair Display',serif;font-size:16px;color:var(--accent2);margin-bottom:12px;}
+  .new-pl-btn{width:100%;padding:9px;border-radius:6px;border:1px dashed var(--border2);background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:12px;cursor:pointer;transition:all .12s;}
+  .new-pl-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .playlist-list{padding:12px 16px;flex:1;overflow-y:auto;}
+  .pl-item{border-radius:8px;margin-bottom:8px;border:1px solid var(--border);background:var(--surface2);overflow:hidden;}
+  .pl-header{padding:10px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;}
+  .pl-header:hover{background:rgba(255,255,255,.03);}
+  .pl-name{font-size:13px;font-weight:500;color:var(--text);}
+  .pl-count{font-size:10px;color:var(--muted);margin-top:1px;}
+  .pl-tracks{padding:0 12px 10px;display:none;}
+  .pl-tracks.open{display:block;}
+  .pl-track{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border);}
+  .pl-track-img{width:32px;height:32px;border-radius:4px;object-fit:cover;background:var(--surface);flex-shrink:0;}
+  .pl-track-name{font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pl-track-meta{font-size:10px;color:var(--muted);}
+  .pl-remove{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:2px 4px;}
+  .pl-remove:hover{color:#fc3c44;}
+  .pl-delete{background:none;border:none;color:var(--muted);cursor:pointer;font-size:10px;padding:2px 6px;}
+  .pl-delete:hover{color:#fc3c44;}
+  .empty-pl{font-size:11px;color:var(--muted);text-align:center;padding:24px;line-height:1.8;}
+
+  /* MODALS */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:center;justify-content:center;}
+  .modal-overlay.open{display:flex;}
+  .modal{background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:24px;width:320px;}
+  .modal-title{font-family:'Playfair Display',serif;font-size:18px;color:var(--accent2);margin-bottom:16px;}
+  .modal-input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;padding:10px 12px;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;outline:none;margin-bottom:12px;}
+  .modal-input:focus{border-color:var(--accent);}
+  .modal-btns{display:flex;gap:8px;justify-content:flex-end;}
+  .modal-cancel{padding:8px 16px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-size:12px;cursor:pointer;}
+  .modal-confirm{padding:8px 16px;border-radius:6px;border:none;background:var(--accent);color:#0a0a0a;font-family:'Syne',sans-serif;font-size:12px;font-weight:500;cursor:pointer;}
+  .pl-option{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:6px;cursor:pointer;transition:background .1s;}
+  .pl-option:hover{background:var(--surface2);}
+  .pl-option-name{font-size:13px;color:var(--text);}
+  .pl-option-count{font-size:11px;color:var(--muted);}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:10px 20px;font-size:12px;color:var(--text);z-index:200;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;}
+  .toast.show{opacity:1;}
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <img src="data:image/png;base64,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" alt="The Journey" style="height:36px;object-fit:contain;filter:brightness(1.1);flex-shrink:0"/>
+    <div class="mode-toggle">
+      <button class="mode-btn on" id="mode-artist" onclick="setMode('artist')">artists</button>
+      <button class="mode-btn" id="mode-song" onclick="setMode('song')">songs</button>
+    </div>
+    <input class="top-search" type="text" placeholder="search..." oninput="filterSearch(this.value)"/>
+    <div class="top-user"><div class="user-dot">HK</div>holy kankolongo</div>
+  </div>
+
+  <div class="main">
+    <div class="section-head">
+      <div class="section-title">for you</div>
+      <div class="section-sub" id="section-sub"></div>
+    </div>
+
+    <div class="filters-wrap">
+
+      <!-- FEELING — filters by vibe tags on each item -->
+      <div class="filter-row">
+        <span class="filter-label">feeling</span>
+        <button class="chip on" data-group="vibe" data-val="all" onclick="setFilter('vibe','all',this)" style="background:#555;color:#f0ede8">everything</button>
+        <button class="chip" data-group="vibe" data-val="introspective" onclick="setFilter('vibe','introspective',this)" data-color="#7F77DD"><span class="chip-dot" style="background:#7F77DD"></span>introspective</button>
+        <button class="chip" data-group="vibe" data-val="energetic" onclick="setFilter('vibe','energetic',this)" data-color="#D4537E"><span class="chip-dot" style="background:#D4537E"></span>energetic</button>
+        <button class="chip" data-group="vibe" data-val="warm" onclick="setFilter('vibe','warm',this)" data-color="#EF9F27"><span class="chip-dot" style="background:#EF9F27"></span>warm</button>
+        <button class="chip" data-group="vibe" data-val="dark" onclick="setFilter('vibe','dark',this)" data-color="#666"><span class="chip-dot" style="background:#666"></span>dark</button>
+        <button class="chip" data-group="vibe" data-val="chill" onclick="setFilter('vibe','chill',this)" data-color="#85B7EB"><span class="chip-dot" style="background:#85B7EB"></span>chill</button>
+      </div>
+
+      <div class="filter-divider"></div>
+
+      <!-- SOUND — filters by category field on each item -->
+      <div class="filter-row">
+        <span class="filter-label">sound</span>
+        <button class="chip on" data-group="cat" data-val="all" onclick="setFilter('cat','all',this)" style="background:#555;color:#f0ede8">all</button>
+        <button class="chip" data-group="cat" data-val="alt indie r&b" onclick="setFilter('cat','alt indie r&b',this)" data-color="#5DCAA5"><span class="chip-dot" style="background:#5DCAA5"></span>alt indie r&amp;b</button>
+        <button class="chip" data-group="cat" data-val="atmospheric rap" onclick="setFilter('cat','atmospheric rap',this)" data-color="#7F77DD"><span class="chip-dot" style="background:#7F77DD"></span>atmospheric rap</button>
+        <button class="chip" data-group="cat" data-val="vintage soul" onclick="setFilter('cat','vintage soul',this)" data-color="#EF9F27"><span class="chip-dot" style="background:#EF9F27"></span>vintage soul</button>
+        <button class="chip" data-group="cat" data-val="melancholic pop" onclick="setFilter('cat','melancholic pop',this)" data-color="#D4537E"><span class="chip-dot" style="background:#D4537E"></span>melancholic pop</button>
+      </div>
+
+      <div class="active-filters" id="active-label"></div>
+    </div>
+
+    <div id="results" class="cards-grid"></div>
+
+    <div class="find-more-wrap">
+      <button class="find-more-btn" id="fmbtn" onclick="findMore()">
+        <span id="fmi">◎</span><span id="fmt">find more</span>
+      </button>
+      <div class="find-more-meta" id="fmm">discover another batch matched to your taste</div>
+    </div>
+  </div>
+
+  <div class="playlist-panel">
+    <div class="panel-header">
+      <div class="panel-title">playlists</div>
+      <button class="new-pl-btn" onclick="openNewPlaylist()">+ new playlist</button>
+    </div>
+    <div class="playlist-list" id="playlist-list">
+      <div class="empty-pl">no playlists yet.<br>create one, then hit +<br>on any card to add it.</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="new-pl-modal">
+  <div class="modal">
+    <div class="modal-title">new playlist</div>
+    <input class="modal-input" id="pl-name-input" type="text" placeholder="playlist name..." maxlength="40"/>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal('new-pl-modal')">cancel</button>
+      <button class="modal-confirm" onclick="createPlaylist()">create</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="add-pl-modal">
+  <div class="modal">
+    <div class="modal-title">add to playlist</div>
+    <div id="pl-options"></div>
+    <div style="margin-top:12px;display:flex;justify-content:space-between">
+      <button class="modal-cancel" style="font-size:11px" onclick="openNewPlaylist()">+ new playlist</button>
+      <button class="modal-cancel" onclick="closeModal('add-pl-modal')">done</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const CAT_COLORS={'alt indie r&b':'rgba(93,202,165,.18)','atmospheric rap':'rgba(127,119,221,.18)','vintage soul':'rgba(239,159,39,.18)','melancholic pop':'rgba(212,83,126,.18)'};
+const CAT_TEXT={'alt indie r&b':'#5DCAA5','atmospheric rap':'#7F77DD','vintage soul':'#EF9F27','melancholic pop':'#D4537E'};
+const PL_NAME=p=>({'spotify':'Spotify','apple':'Apple Music','soundcloud':'SoundCloud'})[p]||p;
+const PB=p=>`<span class="pb ${p}">${PL_NAME(p)}</span>`;
+
+const ARTISTS = [
+  {id:"sault",name:"Sault",country:"UK",genre:"neo soul · funk",category:"alt indie r&b",listeners:420000,match:96,tags:["spiritual warmth","cinematic","anonymous collective"],why:"The most emotionally dense soul records of the decade — nobody knows who they are.",platforms:["spotify","apple"],local:false,search:"Sault band music",type:"artist",vibes:["warm","introspective","chill"]},
+  {id:"duendita",name:"Duendita",country:"USA",genre:"indie r&b · soul",category:"alt indie r&b",listeners:85000,match:91,tags:["celestial falsetto","sparse","emotional"],why:"Minnie Riperton's falsetto range over Frank Ocean-style production.",platforms:["spotify","apple"],local:false,search:"Duendita singer",type:"artist",vibes:["introspective","chill","warm"]},
+  {id:"cautious",name:"Cautious Clay",country:"USA",genre:"indie r&b · jazz",category:"alt indie r&b",listeners:320000,match:89,tags:["Daniel Caesar adjacent","jazz textures","warm"],why:"Daniel Caesar's warmth with jazz-inflected production you won't find anywhere else.",platforms:["spotify","apple","soundcloud"],local:false,search:"Cautious Clay musician",type:"artist",vibes:["warm","chill","introspective"]},
+  {id:"ravyn",name:"Ravyn Lenae",country:"USA",genre:"alt r&b · soul",category:"alt indie r&b",listeners:290000,match:91,tags:["silky falsetto","Steve Lacy produced","Chicago"],why:"Chicago singer produced by Steve Lacy — sits directly in your Frank Ocean center of gravity.",platforms:["spotify","apple"],local:false,search:"Ravyn Lenae singer",type:"artist",vibes:["warm","chill","introspective"]},
+  {id:"snoh",name:"Snoh Aalegra",country:"Sweden",genre:"neo soul · r&b",category:"alt indie r&b",listeners:480000,match:93,tags:["lush production","emotional depth","Minnie adjacent"],why:"Swedish neo-soul with the warmth of Minnie Riperton filtered through modern production.",platforms:["spotify","apple"],local:false,search:"Snoh Aalegra singer",type:"artist",vibes:["warm","introspective","chill"]},
+  {id:"serpentwithfeet",name:"serpentwithfeet",country:"USA",genre:"art r&b · experimental",category:"alt indie r&b",listeners:120000,match:94,tags:["vulnerable","celestial","Frank Ocean tier"],why:"Deeply emotional art R&B — the same celestial vulnerability as your Frank Ocean listens.",platforms:["spotify","apple"],local:false,search:"serpentwithfeet singer",type:"artist",vibes:["introspective","dark","warm"]},
+  {id:"westside",name:"Westside Boogie",country:"USA",genre:"alt rap · r&b",category:"atmospheric rap",listeners:380000,match:93,tags:["raw lyricism","introspective","Compton"],why:"Brent Faiyaz's vulnerability with Baby Keem's unfiltered rawness.",platforms:["spotify","apple","soundcloud"],local:false,search:"Westside Boogie rapper",type:"artist",vibes:["dark","energetic","introspective"]},
+  {id:"maxo",name:"Maxo",country:"USA",genre:"underground rap",category:"atmospheric rap",listeners:75000,match:92,tags:["Lucki energy","sparse beats","lo-fi"],why:"Chicago rapper with Lucki's melancholy and abstract lyricism.",platforms:["spotify","soundcloud"],local:false,search:"Maxo rapper Chicago",type:"artist",vibes:["dark","introspective","chill"]},
+  {id:"billy",name:"billy woods",country:"USA",genre:"underground hip-hop",category:"atmospheric rap",listeners:210000,match:86,tags:["abstract lyricism","literary","dense"],why:"The most literary underground rapper — like Radiohead in rap form.",platforms:["spotify","apple"],local:false,search:"billy woods rapper",type:"artist",vibes:["dark","introspective","energetic"]},
+  {id:"mavi",name:"Mavi",country:"USA",genre:"conscious rap · jazz",category:"atmospheric rap",listeners:95000,match:91,tags:["poetic flows","jazz-inflected","introspective"],why:"Charlotte rapper whose abstract poetry hits the same nerve as Baby Keem's best work.",platforms:["spotify","apple","soundcloud"],local:false,search:"Mavi rapper",type:"artist",vibes:["introspective","dark","chill"]},
+  {id:"jpegmafia",name:"JPEGMAFIA",country:"USA",genre:"experimental rap",category:"atmospheric rap",listeners:490000,match:87,tags:["chaotic energy","abstract","Wifiskeleton tier"],why:"The most sonically chaotic underground rapper — shares DNA with your Wifiskeleton listens.",platforms:["spotify","apple","soundcloud"],local:false,search:"JPEGMAFIA rapper",type:"artist",vibes:["dark","energetic"]},
+  {id:"mike",name:"MIKE",country:"USA",genre:"lo-fi rap · underground",category:"atmospheric rap",listeners:140000,match:93,tags:["lo-fi grief","abstract","Lucki adjacent"],why:"NYC rapper processing grief over hazy lo-fi beats — Lucki melancholy taken deeper.",platforms:["spotify","soundcloud"],local:false,search:"MIKE rapper NYC",type:"artist",vibes:["dark","introspective","chill"]},
+  {id:"ural",name:"Ural Thomas",country:"USA",genre:"vintage soul · gospel",category:"vintage soul",listeners:45000,match:95,tags:["Marvin Gaye warmth","gospel","live band"],why:"Sounds like a lost Marvin Gaye record from 1971 — pure warmth.",platforms:["spotify","apple"],local:false,search:"Ural Thomas soul singer",type:"artist",vibes:["warm","chill","introspective"]},
+  {id:"anaiis",name:"Anaiis",country:"France",genre:"soul · folk",category:"vintage soul",listeners:60000,match:87,tags:["Labi Siffre energy","sparse folk","searching"],why:"The spiritual heir to Labi Siffre's quiet searching folk-soul.",platforms:["spotify","apple","soundcloud"],local:false,search:"Anaiis singer",type:"artist",vibes:["introspective","chill","warm"]},
+  {id:"yaya",name:"Yaya Bey",country:"USA",genre:"jazz soul · r&b",category:"vintage soul",listeners:95000,match:92,tags:["Marvin Gaye warmth","jazz roots","lush"],why:"Brooklyn jazz-soul — Marvin Gaye's warmth with a distinctly modern voice.",platforms:["spotify","apple"],local:false,search:"Yaya Bey singer",type:"artist",vibes:["warm","introspective","chill"]},
+  {id:"arooj",name:"Arooj Aftab",country:"Pakistan",genre:"jazz · sufi folk",category:"vintage soul",listeners:200000,match:90,tags:["celestial voice","non-English","timeless"],why:"Your Luis Miguel listen signals openness to non-English music — Arooj is transcendent.",platforms:["spotify","apple"],local:false,search:"Arooj Aftab singer",type:"artist",vibes:["introspective","chill","warm"]},
+  {id:"novo",name:"Novo Amor",country:"Wales",genre:"indie folk · ambient",category:"melancholic pop",listeners:450000,match:93,tags:["cinematic","falsetto-led","sweeping"],why:"Hozier's emotional landscape but quieter, more Lizzy McAlpine at 3am.",platforms:["spotify","apple"],local:false,search:"Novo Amor musician",type:"artist",vibes:["introspective","chill","dark"]},
+  {id:"samia",name:"Samia",country:"USA",genre:"indie rock · alt pop",category:"melancholic pop",listeners:195000,match:85,tags:["Clairo adjacent","raw indie","emotional"],why:"Clairo's intimacy but sharper, more Radiohead-influenced structures.",platforms:["spotify","apple","soundcloud"],local:false,search:"Samia singer indie",type:"artist",vibes:["dark","introspective","chill"]},
+  {id:"julien",name:"Julien Baker",country:"USA",genre:"indie folk · alt",category:"melancholic pop",listeners:380000,match:86,tags:["raw emotion","sparse guitar","Radiohead adjacent"],why:"Gut-wrenching sparse folk — the emotional weight of Radiohead with just a voice and guitar.",platforms:["spotify","apple"],local:false,search:"Julien Baker musician",type:"artist",vibes:["dark","introspective"]},
+  {id:"hovvdy",name:"Hovvdy",country:"USA",genre:"indie pop · lo-fi",category:"melancholic pop",listeners:175000,match:87,tags:["soft textures","Clairo adjacent","tender"],why:"Whisper-quiet indie pop — Clairo's tenderness with a slightly more washed-out lo-fi feel.",platforms:["spotify","apple"],local:false,search:"Hovvdy band",type:"artist",vibes:["chill","introspective","warm"]},
+  {id:"bonny",name:"Bonny Light Horseman",country:"USA",genre:"folk · americana",category:"melancholic pop",listeners:130000,match:88,tags:["haunting harmonies","timeless","Hozier warmth"],why:"Timeless folk trio — sits perfectly between your Hozier and Labi Siffre listens.",platforms:["spotify","apple"],local:false,search:"Bonny Light Horseman folk",type:"artist",vibes:["introspective","chill","warm"]},
+  {id:"asha",name:"Asha Imuno",country:"USA",genre:"alt r&b · soul",category:"alt indie r&b",listeners:22000,match:88,tags:["DC local","Frank Ocean tier","emerging"],why:"DC-based artist blending Frank Ocean's introspection with vintage soul warmth.",platforms:["spotify","soundcloud"],local:true,search:"Asha Imuno singer DC",type:"artist",vibes:["warm","introspective","chill"]}
+];
+
+
+const SONGS = [
+  {id:"wildfires",name:"Wildfires",artist:"Sault",album:"Untitled (Black Is)",category:"alt indie r&b",match:95,tags:["spiritual","cinematic soul","transcendent"],why:"The most Frank Ocean-adjacent underground track — pure emotional atmosphere.",platforms:["spotify","apple"],search:"Sault Wildfires",type:"song",vibes:["warm","introspective","chill"]},
+  {id:"control",name:"Control (Drown)",artist:"Duendita",album:"Control",category:"alt indie r&b",match:91,tags:["falsetto","sparse","emotional weight"],why:"Celestial falsetto over minimal production — Minnie Riperton energy updated.",platforms:["spotify","apple"],search:"Duendita Control Drown",type:"song",vibes:["introspective","chill","warm"]},
+  {id:"coldwar",name:"Cold War",artist:"Cautious Clay",album:"Table of Contents",category:"alt indie r&b",match:89,tags:["saxophone","jazz r&b","restrained"],why:"Understated and melodically deep — Daniel Caesar warmth with a jazz backbone.",platforms:["spotify","apple","soundcloud"],search:"Cautious Clay Cold War",type:"song",vibes:["warm","chill","introspective"]},
+  {id:"skintight",name:"Skin Tight",artist:"Ravyn Lenae",album:"Hypnos",category:"alt indie r&b",match:91,tags:["Steve Lacy produced","silky","Chicago"],why:"Steve Lacy production, Ravyn's voice — sits directly in your Frank Ocean orbit.",platforms:["spotify","apple"],search:"Ravyn Lenae Skin Tight",type:"song",vibes:["warm","chill","introspective"]},
+  {id:"snohsong",name:"Whoa",artist:"Snoh Aalegra",album:"Ugh, those feels again",category:"alt indie r&b",match:93,tags:["lush","neo soul","warm"],why:"Pure neo-soul warmth — Minnie Riperton's celestial softness in a modern context.",platforms:["spotify","apple"],search:"Snoh Aalegra Whoa",type:"song",vibes:["warm","introspective","chill"]},
+  {id:"bruises",name:"Bruises",artist:"serpentwithfeet",album:"Deacon",category:"alt indie r&b",match:94,tags:["vulnerable","celestial","art r&b"],why:"Emotionally devastating art R&B — Frank Ocean's depth with a more spiritual edge.",platforms:["spotify","apple"],search:"serpentwithfeet Bruises",type:"song",vibes:["introspective","dark","warm"]},
+  {id:"outside",name:"Outside",artist:"Westside Boogie",album:"More Black Superheroes",category:"atmospheric rap",match:93,tags:["raw","vulnerable","cinematic"],why:"Raw introspection over sparse production — sits between Baby Keem and Brent Faiyaz.",platforms:["spotify","apple","soundcloud"],search:"Westside Boogie Outside song",type:"song",vibes:["dark","energetic","introspective"]},
+  {id:"pray",name:"Pray 4 My Enemies",artist:"Maxo",album:"Lil Big Man",category:"atmospheric rap",match:92,tags:["Lucki adjacent","lo-fi soul","abstract"],why:"Lo-fi and melancholic with abstract flows — Lucki energy with more warmth.",platforms:["spotify","soundcloud"],search:"Maxo Pray 4 My Enemies",type:"song",vibes:["dark","introspective","chill"]},
+  {id:"hoodrich",name:"Hoodrich",artist:"billy woods",album:"Aethiopes",category:"atmospheric rap",match:86,tags:["abstract","literary","dense"],why:"Abstract and dense — the rap equivalent of hearing Radiohead for the first time.",platforms:["spotify","apple"],search:"billy woods Hoodrich",type:"song",vibes:["dark","introspective","energetic"]},
+  {id:"flawed",name:"Flawed",artist:"Mavi",album:"Let The Sun Talk",category:"atmospheric rap",match:91,tags:["poetic","jazz-inflected","abstract"],why:"Abstract poetry over jazz samples — Baby Keem's cadence with more meditative intent.",platforms:["spotify","apple"],search:"Mavi Flawed rapper",type:"song",vibes:["introspective","dark","chill"]},
+  {id:"jpeg",name:"Lifelike",artist:"JPEGMAFIA",album:"LP!",category:"atmospheric rap",match:87,tags:["chaotic energy","experimental","abstract"],why:"Controlled chaos over fractured production — Wifiskeleton energy in a melodic frame.",platforms:["spotify","apple","soundcloud"],search:"JPEGMAFIA Lifelike",type:"song",vibes:["dark","energetic"]},
+  {id:"mikesong",name:"Gospel",artist:"MIKE",album:"Tears of Joy",category:"atmospheric rap",match:93,tags:["lo-fi grief","abstract","NYC"],why:"Hazy lo-fi rap processing grief — Lucki melancholy taken to its logical depth.",platforms:["spotify","soundcloud"],search:"MIKE rapper Gospel",type:"song",vibes:["dark","introspective","chill"]},
+  {id:"whatdone",name:"What Have You Done",artist:"Ural Thomas",album:"Can You Dig It",category:"vintage soul",match:95,tags:["Marvin Gaye warmth","gospel","live feel"],why:"Could slot into your Marvin Gaye rotation seamlessly — same warmth, different era.",platforms:["spotify","apple"],search:"Ural Thomas What Have You Done",type:"song",vibes:["warm","chill","introspective"]},
+  {id:"deserving",name:"Deserving",artist:"Anaiis",album:"Vol. 1",category:"vintage soul",match:87,tags:["folk soul","sparse","searching"],why:"Quiet and searching folk-soul — where Labi Siffre meets Amy Winehouse.",platforms:["spotify","apple","soundcloud"],search:"Anaiis Deserving song",type:"song",vibes:["introspective","chill","warm"]},
+  {id:"yayasong",name:"Ten Fold",artist:"Yaya Bey",album:"Remember Your North Star",category:"vintage soul",match:92,tags:["jazz soul","warm","lush"],why:"Jazz-soul perfection — Marvin Gaye's late-night warmth with a contemporary voice.",platforms:["spotify","apple"],search:"Yaya Bey Ten Fold",type:"song",vibes:["warm","introspective","chill"]},
+  {id:"aroojsong",name:"Last Night",artist:"Arooj Aftab",album:"Vulture Prince",category:"vintage soul",match:90,tags:["sufi soul","timeless","celestial"],why:"Celestial and timeless — your Luis Miguel listen shows you are ready for this.",platforms:["spotify","apple"],search:"Arooj Aftab Last Night",type:"song",vibes:["introspective","chill","warm"]},
+  {id:"anchor",name:"Anchor",artist:"Novo Amor",album:"Birthplace",category:"melancholic pop",match:93,tags:["cinematic","falsetto","ambient folk"],why:"Bridge between your Hozier and Lizzy McAlpine listens — sweeping and emotional.",platforms:["spotify","apple"],search:"Novo Amor Anchor",type:"song",vibes:["introspective","chill","dark"]},
+  {id:"triptych",name:"Triptych",artist:"Samia",album:"Honey",category:"melancholic pop",match:85,tags:["indie","emotional","Clairo-adjacent"],why:"Clairo's softness with more Radiohead-influenced edge.",platforms:["spotify","apple","soundcloud"],search:"Samia Triptych song",type:"song",vibes:["dark","introspective","chill"]},
+  {id:"julien2",name:"Appointments",artist:"Julien Baker",album:"Turn Out The Lights",category:"melancholic pop",match:86,tags:["sparse","raw emotion","Radiohead adjacent"],why:"One of the most emotionally honest songs recorded — sparse guitar, maximum impact.",platforms:["spotify","apple"],search:"Julien Baker Appointments",type:"song",vibes:["dark","introspective"]},
+  {id:"hovvdysong",name:"Bubble",artist:"Hovvdy",album:"True Love",category:"melancholic pop",match:87,tags:["lo-fi","tender","Clairo adjacent"],why:"Whisper-soft indie pop — Clairo's tenderness with a washed-out lo-fi feel.",platforms:["spotify","apple"],search:"Hovvdy Bubble song",type:"song",vibes:["chill","introspective","warm"]},
+  {id:"deep",name:"Deep In Love",artist:"Bonny Light Horseman",album:"Bonny Light Horseman",category:"melancholic pop",match:88,tags:["folk harmonies","timeless","haunting"],why:"Timeless folk — sits exactly where your Hozier and Labi Siffre listens meet.",platforms:["spotify","apple"],search:"Bonny Light Horseman Deep In Love",type:"song",vibes:["introspective","chill","warm"]}
+];
+
+const MORE_ARTISTS = [
+  [
+    {id:"mk",name:"MK.Gee",country:"USA",genre:"indie r&b · guitar",category:"alt indie r&b",listeners:220000,match:90,tags:["guitar-led","atmospheric","Steve Lacy adjacent"],why:"You already have Alesis — his whole catalog is this cinematic and guitar-drenched.",platforms:["spotify","apple"],local:false,search:"MKGee musician",type:"artist",vibes:["chill","introspective","warm"]},
+    {id:"mikos",name:"Mikos Da Gawd",country:"USA",genre:"abstract rap · soul",category:"atmospheric rap",listeners:55000,match:89,tags:["poetic","cinematic","abstract flows"],why:"Abstract southern rap with cinematic soul samples — Baby Keem energy with more warmth.",platforms:["spotify","soundcloud"],local:false,search:"Mikos Da Gawd rapper",type:"artist",vibes:["dark","energetic","introspective"]},
+    {id:"femi",name:"Femi Kuti",country:"Nigeria",genre:"afrobeat · jazz",category:"vintage soul",listeners:310000,match:84,tags:["afrobeat legacy","Marvin Gaye warmth","live energy"],why:"Son of Fela Kuti — afrobeat with the same warmth as your Marvin Gaye listens.",platforms:["spotify","apple"],local:false,search:"Femi Kuti musician",type:"artist",vibes:["energetic","warm","chill"]},
+    {id:"cleo",name:"Cleo Sol",country:"UK",genre:"soul · r&b",category:"vintage soul",listeners:470000,match:92,tags:["soulful","SAULT adjacent","warm"],why:"Part of the SAULT universe — the same spiritual soul warmth but more song-focused.",platforms:["spotify","apple"],local:false,search:"Cleo Sol singer",type:"artist",vibes:["warm","introspective","chill"]}
+  ],
+  [
+    {id:"leila",name:"Leila Reine",country:"France",genre:"r&b · soul",category:"alt indie r&b",listeners:38000,match:88,tags:["French soul","cinematic","intimate"],why:"French r&b with Amy Winehouse's emotional directness filtered through Frank Ocean's production sensibility.",platforms:["spotify","apple"],local:false,search:"Leila Reine singer",type:"artist",vibes:["warm","introspective","chill"]},
+    {id:"topaz",name:"Topaz Jones",country:"USA",genre:"neo soul · rap",category:"atmospheric rap",listeners:85000,match:90,tags:["jazz samples","witty lyricism","smooth"],why:"Sits right at the intersection of your Baby Keem and Daniel Caesar listens.",platforms:["spotify","apple"],local:false,search:"Topaz Jones rapper",type:"artist",vibes:["chill","introspective","warm"]},
+    {id:"meshell",name:"Meshell Ndegeocello",country:"USA",genre:"neo soul · funk",category:"vintage soul",listeners:340000,match:89,tags:["bass-driven","politically charged","timeless"],why:"90s neo-soul pioneer whose catalog sits in the same space as your Marvin Gaye and Labi Siffre listens.",platforms:["spotify","apple"],local:false,search:"Meshell Ndegeocello singer",type:"artist",vibes:["warm","dark","introspective"]},
+    {id:"pine",name:"Pine",country:"USA",genre:"indie folk · bedroom pop",category:"melancholic pop",listeners:42000,match:86,tags:["dreamy","Clairo adjacent","soft"],why:"Dreamy bedroom indie sitting directly between your Clairo and Lizzy McAlpine listens.",platforms:["spotify","soundcloud"],local:false,search:"Pine indie folk singer",type:"artist",vibes:["chill","introspective","warm"]}
+  ]
+];
+
+const MORE_SONGS = [
+  [
+    {id:"cleo1",name:"Sweet Blue",artist:"Cleo Sol",album:"Mother",category:"vintage soul",match:92,tags:["SAULT family","soulful","warm"],why:"Same SAULT spiritual warmth but more intimate — perfect for a warm evening listen.",platforms:["spotify","apple"],search:"Cleo Sol Sweet Blue",type:"song",vibes:["warm","chill","introspective"]},
+    {id:"mk1",name:"Alesis",artist:"MK.Gee",album:"Two Star & The Dream Police",category:"alt indie r&b",match:90,tags:["guitar atmosphere","cinematic","Steve Lacy"],why:"The track that defined 2024's guitar r&b moment — you already have this in your DNA.",platforms:["spotify","apple"],search:"MKGee Alesis",type:"song",vibes:["chill","introspective","warm"]},
+    {id:"topaz1",name:"Something to Believe",artist:"Topaz Jones",album:"Don't Go Tellin' Your Momma",category:"atmospheric rap",match:90,tags:["jazz samples","introspective","smooth"],why:"Jazz-inflected rap that sits exactly where your Baby Keem and Daniel Caesar listens intersect.",platforms:["spotify","apple"],search:"Topaz Jones Something to Believe",type:"song",vibes:["chill","introspective","warm"]},
+    {id:"mikos1",name:"Anointed",artist:"Mikos Da Gawd",album:"Mikos",category:"atmospheric rap",match:89,tags:["cinematic soul","abstract","southern"],why:"Abstract southern rap over cinematic soul samples — Baby Keem energy with more warmth.",platforms:["spotify","soundcloud"],search:"Mikos Da Gawd Anointed",type:"song",vibes:["dark","energetic","introspective"]}
+  ],
+  [
+    {id:"meshell1",name:"Taste This",artist:"Meshell Ndegeocello",album:"Ventriloquism",category:"vintage soul",match:89,tags:["bass-driven","timeless","neo soul"],why:"Bass-heavy neo-soul that sits in the same space as your Marvin Gaye and Amy Winehouse listens.",platforms:["spotify","apple"],search:"Meshell Ndegeocello Taste This",type:"song",vibes:["warm","dark","introspective"]},
+    {id:"leila1",name:"Still",artist:"Leila Reine",album:"Still",category:"alt indie r&b",match:88,tags:["French soul","intimate","cinematic"],why:"Intimate French r&b with the emotional directness of Amy Winehouse and Frank Ocean's sparseness.",platforms:["spotify","apple"],search:"Leila Reine Still song",type:"song",vibes:["warm","introspective","chill"]},
+    {id:"femi1",name:"One People One World",artist:"Femi Kuti",album:"One People One World",category:"vintage soul",match:84,tags:["afrobeat","live energy","warm"],why:"Afrobeat warmth that connects your Rema listen to your Marvin Gaye warmth.",platforms:["spotify","apple"],search:"Femi Kuti One People One World",type:"song",vibes:["energetic","warm","chill"]},
+    {id:"pine1",name:"Daydream",artist:"Pine",album:"Soft Focus",category:"melancholic pop",match:86,tags:["dreamy","bedroom pop","soft"],why:"Dreamy and soft — sits perfectly between your Clairo and Lizzy McAlpine listens.",platforms:["spotify","soundcloud"],search:"Pine Daydream indie",type:"song",vibes:["chill","introspective","warm"]}
+  ]
+];
+
+let mode='artist', activeVibe='all', activeCat='all', searchQuery='';
+let playlists=[], pendingAddItem=null, imageCache={}, expandedPl=null;
+let batchIndex=0, isLoadingMore=false;
+
+function getData(){return mode==='artist'?ARTISTS:SONGS;}
+
+async function fetchImage(item){
+  const k=item.search;
+  if(imageCache[k]!==undefined)return imageCache[k];
+  imageCache[k]=null;
+  try{
+    const r=await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(k)}&entity=${item.type==='artist'?'musicArtist':'song'}&limit=1`);
+    const d=await r.json();
+    if(d.results&&d.results[0]){
+      const u=(d.results[0].artworkUrl100||'').replace('100x100bb','200x200bb');
+      imageCache[k]=u||null;return imageCache[k];
+    }
+  }catch(e){}
+  return null;
+}
+
+function setMode(m){
+  mode=m;activeVibe='all';activeCat='all';batchIndex=0;searchQuery='';
+  document.getElementById('mode-artist').classList.toggle('on',m==='artist');
+  document.getElementById('mode-song').classList.toggle('on',m==='song');
+  document.querySelectorAll('.top-search').forEach(s=>s.value='');
+  resetGroup('vibe','all');resetGroup('cat','all');
+  render();
+}
+
+function setFilter(group, val, el){
+  if(group==='vibe') activeVibe=val;
+  else activeCat=val;
+  batchIndex=0;
+  resetGroup(group,val,el);
+  render();
+}
+
+function resetGroup(group, val, activeEl){
+  document.querySelectorAll(`.chip[data-group="${group}"]`).forEach(b=>{
+    b.classList.remove('on');b.style.background='transparent';b.style.color='';
+  });
+  const el=activeEl||document.querySelector(`.chip[data-group="${group}"][data-val="${val}"]`);
+  if(!el)return;
+  el.classList.add('on');
+  const color=el.dataset.color||'#555';
+  el.style.background=color;
+  el.style.color=(color==='#555'||color==='#666')?'#f0ede8':'#0a0a0a';
+}
+
+function filterSearch(q){searchQuery=q.toLowerCase();render();}
+
+function render(){
+  // Get base data for current mode
+  let data=getData();
+
+  // FEELING filter — uses explicit vibes[] array on each item
+  if(activeVibe!=='all'){
+    data=data.filter(d=>d.vibes&&d.vibes.includes(activeVibe));
+  }
+
+  // SOUND filter — uses category field
+  if(activeCat!=='all'){
+    data=data.filter(d=>d.category===activeCat);
+  }
+
+  // Search
+  if(searchQuery){
+    data=data.filter(d=>
+      d.name.toLowerCase().includes(searchQuery)||
+      (d.artist||'').toLowerCase().includes(searchQuery)||
+      d.genre.toLowerCase().includes(searchQuery)||
+      d.category.toLowerCase().includes(searchQuery)
+    );
+  }
+
+  data=[...data].sort((a,b)=>b.match-a.match);
+
+  // Update active label so it's obvious what's being shown
+  const parts=[];
+  if(activeVibe!=='all') parts.push(`feeling: <span>${activeVibe}</span>`);
+  if(activeCat!=='all') parts.push(`sound: <span>${activeCat}</span>`);
+  document.getElementById('active-label').innerHTML=parts.length
+    ? 'showing '+parts.join(' + ')
+    : '';
+
+  document.getElementById('section-sub').textContent=
+    data.length+(mode==='artist'?' artists':' songs')+
+    ' · under '+(mode==='artist'?'1M listeners':'500k streams')+' · fair exposure';
+
+  document.getElementById('results').innerHTML=data.length===0
+    ?`<div class="empty-state">no matches for this combination<br><span style="font-size:11px;opacity:.6">try a different feeling or sound</span></div>`
+    :data.map((item,i)=>cardHTML(item,i)).join('');
+
+  data.forEach(item=>loadImg(item));
+  // Show filtered vs total count when filters are active
+  const total=getData().length;
+  if((activeVibe!=='all'||activeCat!=='all'||searchQuery)&&data.length<total){
+    document.getElementById('section-sub').textContent=
+      data.length+' of '+total+(mode==='artist'?' artists':' songs')+' · filtered';
+  }
+}
+
+function cardHTML(item,i,delayOverride){
+  const isAdded=playlists.some(pl=>pl.tracks.some(t=>t.id===item.id));
+  const meta=item.type==='artist'?`${item.country} · ${item.genre}`:`${item.artist} · ${item.album||item.genre}`;
+  const threshold=item.type==='artist'?
+    (item.listeners>=1000000?`${(item.listeners/1000000).toFixed(1)}M`:`${Math.round(item.listeners/1000)}k`)+' monthly listeners':
+    (item.listeners>=500000?`${(item.listeners/1000).toFixed(0)}k`:`${Math.round(item.listeners/1000)}k`)+' streams';
+  const listeners=item.listeners?`<div class="listeners"><span class="ldot"></span>${threshold}</div>`:'';
+  return `<div class="card" id="card-${item.id}" style="animation-delay:${(delayOverride||i)*40}ms">
+    <div id="img-${item.id}" class="card-ph">${item.name.slice(0,2).toUpperCase()}</div>
+    <div>
+      <div class="card-name">${item.name}</div>
+      <div class="card-meta">${meta}</div>
+      <div class="card-tags">
+        ${item.tags.map(t=>`<span class="tag">${t}</span>`).join('')}
+        <span class="tag" style="background:${CAT_COLORS[item.category]};color:${CAT_TEXT[item.category]}">${item.category}</span>
+      </div>
+      <div class="card-why">${item.why}</div>
+      <div class="card-bottom">
+        ${item.platforms.map(PB).join('')}
+        ${listeners}
+        <span class="fair-badge">fair exposure</span>
+      </div>
+    </div>
+    <div class="card-right">
+      <div><div class="match-num">${item.match}%</div><div class="match-lbl">match</div></div>
+      <button class="add-btn ${isAdded?'added':''}" onclick="event.stopPropagation();openAddToPlaylist('${item.id}')">${isAdded?'✓':'+'}</button>
+    </div>
+  </div>`;
+}
+
+function loadImg(item){
+  fetchImage(item).then(url=>{
+    if(!url)return;
+    const el=document.getElementById('img-'+item.id);
+    if(el&&el.classList.contains('card-ph')){
+      const img=document.createElement('img');
+      img.className='card-img';img.src=url;img.alt=item.name;
+      el.replaceWith(img);
+    }
+  });
+}
+
+function findMore(){
+  if(isLoadingMore)return;
+  const batches=mode==='artist'?MORE_ARTISTS:MORE_SONGS;
+  if(batchIndex>=batches.length){
+    document.getElementById('fmt').textContent='start over';
+    document.getElementById('fmi').textContent='↺';
+    document.getElementById('fmbtn').onclick=resetBatches;
+    showToast('end of batch — press to reset');return;
+  }
+  isLoadingMore=true;
+  const btn=document.getElementById('fmbtn');
+  btn.classList.add('loading');
+  document.getElementById('fmi').innerHTML='<span class="spin"></span>';
+  document.getElementById('fmt').textContent='finding matches...';
+  document.getElementById('fmm').textContent='scanning the underground...';
+  setTimeout(()=>{
+    const batch=batches[batchIndex];batchIndex++;
+    if(mode==='artist')batch.forEach(a=>{if(!ARTISTS.find(x=>x.id===a.id))ARTISTS.push(a);});
+    else batch.forEach(s=>{if(!SONGS.find(x=>x.id===s.id))SONGS.push(s);});
+    const rem=batches.length-batchIndex;
+    btn.classList.remove('loading');
+    document.getElementById('fmi').textContent='◎';
+    document.getElementById('fmt').textContent='find more';
+    document.getElementById('fmm').textContent=rem>0?`${rem} more batch${rem!==1?'es':''} available`:'last batch — press again to reset';
+    isLoadingMore=false;
+    // Re-render through the full filter pipeline so active filters & search are respected
+    render();
+    // Scroll to the first newly added card (if visible after filtering)
+    const firstNew=batch.find(item=>document.getElementById('card-'+item.id));
+    if(firstNew){
+      const el=document.getElementById('card-'+firstNew.id);
+      if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+    }
+    showToast(batch.length+' new matches added');
+  },1200);
+}
+
+function resetBatches(){
+  while(ARTISTS.length>22)ARTISTS.pop();
+  while(SONGS.length>21)SONGS.pop();
+  batchIndex=0;
+  const btn=document.getElementById('fmbtn');
+  btn.onclick=findMore;
+  document.getElementById('fmi').textContent='◎';
+  document.getElementById('fmt').textContent='find more';
+  document.getElementById('fmm').textContent='discover another batch matched to your taste';
+  render();showToast('reset — fresh recommendations loaded');
+}
+
+function openNewPlaylist(){
+  closeModal('add-pl-modal');
+  document.getElementById('pl-name-input').value='';
+  openModal('new-pl-modal');
+  setTimeout(()=>document.getElementById('pl-name-input').focus(),100);
+}
+function createPlaylist(){
+  const name=document.getElementById('pl-name-input').value.trim();
+  if(!name)return;
+  playlists.push({id:Date.now(),name,tracks:[]});
+  closeModal('new-pl-modal');renderPlaylists();
+  showToast(`playlist "${name}" created`);
+  if(pendingAddItem)setTimeout(()=>openAddToPlaylist(pendingAddItem),200);
+}
+function openAddToPlaylist(itemId){
+  pendingAddItem=itemId;
+  if(playlists.length===0){openNewPlaylist();return;}
+  document.getElementById('pl-options').innerHTML=playlists.map(pl=>{
+    const has=pl.tracks.some(t=>t.id===itemId);
+    return `<div class="pl-option" onclick="toggleTrackInPlaylist(${pl.id},'${itemId}')">
+      <div><div class="pl-option-name">${pl.name}</div><div class="pl-option-count">${pl.tracks.length} tracks</div></div>
+      ${has?`<span style="color:var(--green)">✓</span>`:`<span style="color:var(--muted);font-size:14px">+</span>`}
+    </div>`;
+  }).join('');
+  openModal('add-pl-modal');
+}
+function toggleTrackInPlaylist(plId,itemId){
+  const pl=playlists.find(p=>p.id===plId);if(!pl)return;
+  const item=[...ARTISTS,...SONGS].find(d=>d.id===itemId);
+  const idx=pl.tracks.findIndex(t=>t.id===itemId);
+  if(idx>=0){pl.tracks.splice(idx,1);showToast(`removed from "${pl.name}"`)}
+  else{pl.tracks.push({...item,imgCache:imageCache[item.search]||null});showToast(`added to "${pl.name}"`)}
+  document.getElementById('pl-options').innerHTML=playlists.map(pl=>{
+    const has=pl.tracks.some(t=>t.id===itemId);
+    return `<div class="pl-option" onclick="toggleTrackInPlaylist(${pl.id},'${itemId}')">
+      <div><div class="pl-option-name">${pl.name}</div><div class="pl-option-count">${pl.tracks.length} tracks</div></div>
+      ${has?`<span style="color:var(--green)">✓</span>`:`<span style="color:var(--muted);font-size:14px">+</span>`}
+    </div>`;
+  }).join('');
+  renderPlaylists();render();
+}
+function removeFromPlaylist(plId,itemId){
+  const pl=playlists.find(p=>p.id===plId);if(!pl)return;
+  pl.tracks=pl.tracks.filter(t=>t.id!==itemId);
+  renderPlaylists();render();showToast('removed from playlist');
+}
+function deletePlaylist(plId){
+  playlists=playlists.filter(p=>p.id!==plId);
+  renderPlaylists();render();showToast('playlist deleted');
+}
+function togglePlaylist(plId){expandedPl=expandedPl===plId?null:plId;renderPlaylists();}
+function renderPlaylists(){
+  const el=document.getElementById('playlist-list');
+  if(playlists.length===0){el.innerHTML=`<div class="empty-pl">no playlists yet.<br>create one, then hit +<br>on any card to add it.</div>`;return;}
+  el.innerHTML=playlists.map(pl=>`
+    <div class="pl-item">
+      <div class="pl-header" onclick="togglePlaylist(${pl.id})">
+        <div><div class="pl-name">${pl.name}</div><div class="pl-count">${pl.tracks.length} track${pl.tracks.length!==1?'s':''}</div></div>
+        <div style="display:flex;align-items:center;gap:4px">
+          <span style="color:var(--muted);font-size:11px">${expandedPl===pl.id?'▲':'▼'}</span>
+          <button class="pl-delete" onclick="event.stopPropagation();deletePlaylist(${pl.id})">✕</button>
+        </div>
+      </div>
+      <div class="pl-tracks ${expandedPl===pl.id?'open':''}">
+        ${pl.tracks.length===0
+          ?`<div style="font-size:11px;color:var(--muted);padding:8px 0">no tracks yet</div>`
+          :pl.tracks.map(t=>`<div class="pl-track">
+            ${t.imgCache?`<img class="pl-track-img" src="${t.imgCache}" alt="${t.name}"/>`:`<div class="pl-track-img" style="display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)">${t.name.slice(0,2)}</div>`}
+            <div style="flex:1;min-width:0">
+              <div class="pl-track-name">${t.name}</div>
+              <div class="pl-track-meta">${t.artist||t.country} · ${t.platforms.map(PL_NAME).join(', ')}</div>
+            </div>
+            <button class="pl-remove" onclick="removeFromPlaylist(${pl.id},'${t.id}')">✕</button>
+          </div>`).join('')
+        }
+      </div>
+    </div>`).join('');
+}
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+document.getElementById('pl-name-input').addEventListener('keydown',e=>{if(e.key==='Enter')createPlaylist()});
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2000);
+}
+render();
+</script>
+</body>
+</html>
